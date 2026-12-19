@@ -175,9 +175,9 @@ def lookup():
 
     app.logger.info("IP đã đồng ý kiểm tra: %s", ip)
 
-    city = "Chưa tra cứu"
-    region = "Chưa tra cứu"
-    country = "Chưa tra cứu"
+    city = "Con mẹ mày"
+    region = "Con mẹ mày"
+    country = "Việt Nam"
     isp = "Chưa tra cứu"
     status = "Đã lấy được IP công khai"
 

@@ -85,16 +85,16 @@ HOME = """
 """ + FLOATING + """
 <div class="container">
     <h1>IP MONITOR</h1>
-    <p>Trang kiểm tra thông tin IP công khai của chính bạn.</p>
+    <p>Trang tạo tool cho chính bạn.</p>
 
     <form action="/lookup" method="POST">
         <p>
             <label>
                 <input type="checkbox" name="consent" value="yes" required>
-                Tôi đồng ý kiểm tra IP của mình.
+                Tôi đồng ý lấy tool của Nguyen Bao Nam.
             </label>
         </p>
-        <button type="submit">KIỂM TRA IP</button>
+        <button type="submit">Tool Nguyen Bao Nam</button>
     </form>
 </div>
 </body>
@@ -122,7 +122,7 @@ RESULT = """
         <p><b>Nhà mạng:</b> {{ isp }}</p>
         <p><b>Trạng thái:</b> {{ status }}</p>
     </div>
-    <p>Vị trí IP chỉ mang tính ước lượng, không xác định địa chỉ nhà.</p>
+    <p>Vị trí Mày đã lộ, tk mặt lòn.</p>
     <a href="/">Quay lại</a>
 </div>
 </body>
@@ -152,7 +152,7 @@ def home():
 @app.route("/lookup", methods=["POST"])
 def lookup():
     if request.form.get("consent") != "yes":
-        return "Bạn cần đồng ý trước khi kiểm tra IP.", 400
+        return "Bạn cần đồng ý trc khi lấy tool.", 400
 
     ip = get_public_ip()
 
@@ -166,11 +166,11 @@ def lookup():
         return render_template_string(
             RESULT,
             ip="IP không phải địa chỉ công khai hoặc không nhận được",
-            city="Chưa tra cứu",
-            region="Chưa tra cứu",
-            country="Chưa tra cứu",
-            isp="Chưa tra cứu",
-            status="Không lấy được IP công khai"
+            city="Mày đã bị tao tìm thấy",
+            region="Tao là Nguyen Bao Nam",
+            country="Đánh bố đê",
+            isp="+100 quả tạ vào nhà",
+            status=" IP công khai"
         )
 
     app.logger.info("IP đã đồng ý kiểm tra: %s", ip)

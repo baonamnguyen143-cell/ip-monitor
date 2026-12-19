@@ -18,13 +18,15 @@ STYLE = """
 body {
     margin: 0;
     min-height: 100vh;
-    background: #555555;
+    background:
+        linear-gradient(rgba(0,0,0,.45), rgba(0,0,0,.60)),
+        url("/static/background.jpg")
+        center center / cover fixed no-repeat;
     color: white;
     font-family: Arial, sans-serif;
     overflow-x: hidden;
 }
 
-/* CHU NGUYEN BAO NAM */
 .floating {
     position: fixed;
     z-index: 1;
@@ -47,7 +49,6 @@ body {
     }
 }
 
-/* TUYET ROI */
 .snow {
     position: fixed;
     inset: 0;
@@ -74,7 +75,6 @@ body {
     }
 }
 
-/* MUA ROI NHE */
 .rain {
     position: fixed;
     inset: 0;
@@ -101,7 +101,6 @@ body {
     }
 }
 
-/* KHUNG NOI DUNG */
 .container {
     position: relative;
     z-index: 2;
@@ -157,7 +156,6 @@ a {
 </style>
 """
 
-# 15 chu Nguyen Bao Nam
 FLOATING = "".join(
     f'<div class="floating" style="top:{(i*31)%90}%;left:{(i*37)%85}%;animation-delay:{i*0.4}s;">NGUYEN BAO NAM</div>'
     for i in range(1, 16)
@@ -187,7 +185,7 @@ HOME = """
         <p>
             <label>
                 <input type="checkbox" name="consent" value="yes" required>
-                Ấn để lấy tool ngon Nguyen Bao Nam^^.
+                Tôi đồng ý kiểm tra IP công khai của mình để nhận tool.
             </label>
         </p>
 
@@ -262,7 +260,7 @@ def home():
 def lookup():
 
     if request.form.get("consent") != "yes":
-        return "Bạn cần đồng ý trước khi lấy tool.", 400
+        return "Bạn cần đồng ý trước khi kiểm tra IP.", 400
 
     ip = get_public_ip()
 
@@ -276,18 +274,18 @@ def lookup():
         return render_template_string(
             RESULT,
             ip="Không nhận được IP công khai",
-            city="Ẩn danh(chỉ Nguyen Bao Nam thấy)",
-            region="Ẩn danh(chỉ Nguyen Bao Nam thấy)",
-            country="Viet Nam",
+            city="Chưa tra cứu",
+            region="Chưa tra cứu",
+            country="Chưa tra cứu",
             isp="Chưa tra cứu",
             status="Không lấy được IP"
         )
 
     app.logger.info("IP đã đồng ý kiểm tra: %s", ip)
 
-    city = "Ẩn danh(chỉ Nguyen Bao Nam thấy)"
-    region = "Ẩn danh(chỉ Nguyen Bao Nam thấy)"
-    country = "Viet Nam"
+    city = "Chưa tra cứu"
+    region = "Chưa tra cứu"
+    country = "Chưa tra cứu"
     isp = "Chưa tra cứu"
     status = "Đã lấy được IP công khai"
 
@@ -302,9 +300,9 @@ def lookup():
 
         if data.get("success"):
 
-            city = data.get("city") or "Thôn tin ẩn danh"
-            region = data.get("region") or "Thông tin ẩn danh"
-            country = data.get("country") or "Viet Nam"
+            city = data.get("city") or "Không có dữ liệu"
+            region = data.get("region") or "Không có dữ liệu"
+            country = data.get("country") or "Không có dữ liệu"
 
             connection = data.get("connection") or {}
             isp = connection.get("isp") or "Không có dữ liệu"
@@ -317,7 +315,7 @@ def lookup():
 
     except requests.RequestException as error:
         app.logger.warning("Lỗi API tra cứu IP: %s", error)
-        status = "Thằng ngu bị tao lấy ip"
+        status = "Không thể kết nối dịch vụ tra cứu IP"
 
     app.logger.info(
         "Kết quả: city=%s region=%s country=%s",

@@ -1,58 +1,52 @@
 import os
 from flask import Flask, request
-from datetime import datetime
-import requests
 
 app = Flask(__name__)
 
+PAGE = """
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra địa chỉ IP</title>
+</head>
+<body>
+<h2>Kiểm tra địa chỉ IP của bạn</h2>
+<p>Trang sẽ hiển thị IP kết nối của bạn sau khi bạn đồng ý.</p>
+<form method="POST" action="/lookup">
+<label>
+<input type="checkbox" name="consent" value="yes" required>
+Tôi đồng ý xem địa chỉ IP của mình.
+</label>
+<br><br>
+<button type="submit">Xem IP của tôi</button>
+</form>
+</body>
+</html>
+"""
+
 @app.route("/")
 def home():
-    return """
-    <h2>KIEM TRA IP</h2>
-    <p>Trang nay se ghi nhan IP cong khai
-    va thong tin mang neu ban dong y.</p>
-    <form action="/lookup" method="post">
-        <button type="submit">Dong y va tiep tuc</button>
-    </form>
-    """
+    return PAGE
 
 @app.route("/lookup", methods=["POST"])
 def lookup():
-    ip = request.remote_addr
+    if request.form.get("consent") != "yes":
+        return "Bạn chưa đồng ý.", 400
 
-    print("\n========== IP MOI ==========", flush=True)
-    print("IP:", ip, flush=True)
+    ip = (
+        request.headers.get("CF-Connecting-IP")
+        or request.headers.get("True-Client-IP")
+        or request.remote_addr
+    )
 
-    try:
-        response = requests.get(
-            f"https://ipinfo.io/{ip}/json",
-            timeout=15
-        )
-        response.raise_for_status()
-        data = response.json()
-
-        print("NHA MANG:", data.get("org"), flush=True)
-        print("THANH PHO:", data.get("city"), flush=True)
-        print("TINH:", data.get("region"), flush=True)
-        print("QUOC GIA:", data.get("country"), flush=True)
-        print("============================\n", flush=True)
-
-        with open("logs.txt", "a") as f:
-            f.write(
-                f"{datetime.now()} | "
-                f"IP: {ip} | "
-                f"ISP: {data.get('org')} | "
-                f"City: {data.get('city')} | "
-                f"Country: {data.get('country')}\n"
-            )
-
-        return "<h2>Da kiem tra IP thanh cong!</h2>"
-
-    except Exception as e:
-        print("LOI:", e, flush=True)
-        return "Khong the tra cuu IP."
+    return f"""
+    <h2>Địa chỉ IP kết nối của bạn:</h2>
+    <h3>{ip}</h3>
+    <a href="/">Quay lại</a>
+    """
 
 if __name__ == "__main__":
     import os
-app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
-
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))

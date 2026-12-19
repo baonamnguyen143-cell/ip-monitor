@@ -1,9 +1,9 @@
+import os
+import logging
+import ipaddress
+import requests
 
 from flask import Flask, request, render_template_string
-import requests
-import ipaddress
-import html
-import logging
 
 app = Flask(__name__)
 logging.basicConfig(level=logging.INFO)
@@ -11,6 +11,7 @@ logging.basicConfig(level=logging.INFO)
 STYLE = """
 <style>
 * { box-sizing: border-box; }
+
 body {
     margin: 0;
     min-height: 100vh;
@@ -19,18 +20,66 @@ body {
     font-family: Arial, sans-serif;
     overflow-x: hidden;
 }
+
 .floating {
     position: fixed;
+    z-index: 1;
     color: #00ff55;
-    opacity: .45;
-    font-size: 14px;
+    opacity: .65;
+    font-size: 13px;
+    font-weight: bold;
+    text-shadow: 0 0 8px #00ff55;
     pointer-events: none;
-    animation: float 8s infinite alternate ease-in-out;
+    white-space: nowrap;
+    animation: float 5s infinite alternate ease-in-out;
 }
+
 @keyframes float {
-    from { transform: translateY(0); }
-    to { transform: translateY(-35px); }
+    from { transform: translateY(0) rotate(-5deg); }
+    to { transform: translateY(-35px) rotate(5deg); }
 }
+
+.snow {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(3px 3px at 20px 30px, white 99%, transparent),
+        radial-gradient(2px 2px at 80px 120px, white 99%, transparent),
+        radial-gradient(3px 3px at 150px 80px, white 99%, transparent),
+        radial-gradient(2px 2px at 220px 180px, white 99%, transparent);
+    background-size: 250px 250px;
+    animation: snowfall 8s linear infinite;
+}
+
+@keyframes snowfall {
+    from { background-position: 0 -250px; }
+    to { background-position: 100px 250px; }
+}
+
+.rain {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: .35;
+    background-image: repeating-linear-gradient(
+        100deg,
+        transparent 0px,
+        transparent 8px,
+        rgba(100, 180, 255, .7) 9px,
+        transparent 10px
+    );
+    background-size: 30px 100px;
+    animation: rainfall .5s linear infinite;
+}
+
+@keyframes rainfall {
+    from { background-position: 0 0; }
+    to { background-position: -30px 100px; }
+}
+
 .container {
     position: relative;
     z-index: 2;
@@ -38,14 +87,23 @@ body {
     max-width: 440px;
     margin: 100px auto;
     padding: 25px;
-    background: #101010;
+    background: rgba(12, 12, 12, .88);
     border: 1px solid #00cc44;
     border-radius: 14px;
     text-align: center;
 }
-h1, h2 { color: red; }
+
+h1, h2 {
+    color: red;
+    text-shadow: 0 0 10px red;
+}
+
 p { line-height: 1.6; }
-input[type=checkbox] { transform: scale(1.2); }
+
+input[type=checkbox] {
+    transform: scale(1.2);
+}
+
 button {
     width: 100%;
     padding: 13px;
@@ -57,19 +115,20 @@ button {
     font-size: 16px;
     font-weight: bold;
 }
-button:disabled { opacity: .5; }
+
 .result {
     text-align: left;
     overflow-wrap: anywhere;
     line-height: 1.9;
 }
+
 a { color: #00ff55; }
 </style>
 """
 
 FLOATING = "".join(
-    f'<div class="floating" style="top:{(i*13)%95}%;left:{(i*17)%90}%;">Nguyen Bao Nam</div>'
-    for i in range(1, 15)
+    f'<div class="floating" style="top:{(i*17)%95}%;left:{(i*23)%90}%;animation-delay:{i*0.2}s;">NGUYEN BAO NAM</div>'
+    for i in range(1, 61)
 )
 
 HOME = """
@@ -82,19 +141,21 @@ HOME = """
 """ + STYLE + """
 </head>
 <body>
+<div class="rain"></div>
+<div class="snow"></div>
 """ + FLOATING + """
 <div class="container">
     <h1>IP MONITOR</h1>
-    <p>Trang tạo tool cho chính bạn.</p>
+    <p>Trang kiểm tra thông tin IP công khai của chính bạn.</p>
 
     <form action="/lookup" method="POST">
         <p>
             <label>
                 <input type="checkbox" name="consent" value="yes" required>
-                Tôi đồng ý lấy tool của Nguyen Bao Nam.
+                Tôi đồng ý kiểm tra IP của mình.
             </label>
         </p>
-        <button type="submit">Tool Nguyen Bao Nam</button>
+        <button type="submit">KIỂM TRA IP</button>
     </form>
 </div>
 </body>
@@ -111,9 +172,12 @@ RESULT = """
 """ + STYLE + """
 </head>
 <body>
+<div class="rain"></div>
+<div class="snow"></div>
 """ + FLOATING + """
 <div class="container">
     <h2>KẾT QUẢ KIỂM TRA</h2>
+
     <div class="result">
         <p><b>IP:</b> {{ ip }}</p>
         <p><b>Thành phố:</b> {{ city }}</p>
@@ -122,7 +186,8 @@ RESULT = """
         <p><b>Nhà mạng:</b> {{ isp }}</p>
         <p><b>Trạng thái:</b> {{ status }}</p>
     </div>
-    <p>Vị trí Mày đã lộ, tk mặt lòn.</p>
+
+    <p>Vị trí IP chỉ mang tính ước lượng, không xác định địa chỉ nhà.</p>
     <a href="/">Quay lại</a>
 </div>
 </body>
@@ -131,13 +196,16 @@ RESULT = """
 
 
 def get_public_ip():
-    # Render/Cloudflare cung cấp header này cho IP người truy cập.
-    raw_ip = request.headers.get("CF-Connecting-IP", "").strip()
+    raw_ip = request.headers.get(
+        "CF-Connecting-IP", ""
+    ).strip()
 
     try:
         address = ipaddress.ip_address(raw_ip)
+
         if address.is_global:
             return str(address)
+
     except ValueError:
         pass
 
@@ -152,7 +220,7 @@ def home():
 @app.route("/lookup", methods=["POST"])
 def lookup():
     if request.form.get("consent") != "yes":
-        return "Bạn cần đồng ý trc khi lấy tool.", 400
+        return "Bạn cần đồng ý trước khi kiểm tra IP.", 400
 
     ip = get_public_ip()
 
@@ -165,19 +233,19 @@ def lookup():
 
         return render_template_string(
             RESULT,
-            ip="IP không phải địa chỉ công khai hoặc không nhận được",
-            city="Mày đã bị tao tìm thấy",
-            region="Tao là Nguyen Bao Nam",
-            country="Đánh bố đê",
-            isp="+100 quả tạ vào nhà",
-            status=" IP công khai"
+            ip="Không nhận được IP công khai",
+            city="Chưa tra cứu",
+            region="Chưa tra cứu",
+            country="Chưa tra cứu",
+            isp="Chưa tra cứu",
+            status="Không lấy được IP"
         )
 
     app.logger.info("IP đã đồng ý kiểm tra: %s", ip)
 
-    city = "Con mẹ mày"
-    region = "Con mẹ mày"
-    country = "Việt Nam"
+    city = "Chưa tra cứu"
+    region = "Chưa tra cứu"
+    country = "Chưa tra cứu"
     isp = "Chưa tra cứu"
     status = "Đã lấy được IP công khai"
 
@@ -201,7 +269,7 @@ def lookup():
 
     except requests.RequestException as error:
         app.logger.warning("Lỗi API tra cứu IP: %s", error)
-        status = "API đang lỗi hoặc giới hạn lượt tra cứu"
+        status = "API lỗi hoặc giới hạn lượt tra cứu"
 
     app.logger.info(
         "Kết quả: city=%s region=%s country=%s",
@@ -220,7 +288,6 @@ def lookup():
 
 
 if __name__ == "__main__":
-    import os
     app.run(
         host="0.0.0.0",
         port=int(os.environ.get("PORT", 10000))

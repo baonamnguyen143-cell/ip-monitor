@@ -1,3 +1,4 @@
+
 import os
 import logging
 import ipaddress
@@ -10,17 +11,20 @@ logging.basicConfig(level=logging.INFO)
 
 STYLE = """
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
     min-height: 100vh;
-    background: #000;
+    background: #555555;
     color: white;
     font-family: Arial, sans-serif;
     overflow-x: hidden;
 }
 
+/* CHU NGUYEN BAO NAM */
 .floating {
     position: fixed;
     z-index: 1;
@@ -35,51 +39,69 @@ body {
 }
 
 @keyframes float {
-    from { transform: translateY(0) rotate(-5deg); }
-    to { transform: translateY(-35px) rotate(5deg); }
+    from {
+        transform: translateY(0) rotate(-5deg);
+    }
+    to {
+        transform: translateY(-35px) rotate(5deg);
+    }
 }
 
+/* TUYET ROI */
 .snow {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     background-image:
-        radial-gradient(3px 3px at 20px 30px, white 99%, transparent),
-        radial-gradient(2px 2px at 80px 120px, white 99%, transparent),
-        radial-gradient(3px 3px at 150px 80px, white 99%, transparent),
-        radial-gradient(2px 2px at 220px 180px, white 99%, transparent);
-    background-size: 250px 250px;
-    animation: snowfall 8s linear infinite;
+        radial-gradient(4px 4px at 20px 30px, white 99%, transparent),
+        radial-gradient(3px 3px at 80px 120px, white 99%, transparent),
+        radial-gradient(4px 4px at 150px 80px, white 99%, transparent),
+        radial-gradient(3px 3px at 220px 180px, white 99%, transparent),
+        radial-gradient(4px 4px at 40px 200px, white 99%, transparent),
+        radial-gradient(3px 3px at 180px 40px, white 99%, transparent),
+        radial-gradient(4px 4px at 250px 100px, white 99%, transparent);
+    background-size: 300px 300px;
+    animation: snowfall 10s linear infinite;
 }
 
 @keyframes snowfall {
-    from { background-position: 0 -250px; }
-    to { background-position: 100px 250px; }
+    from {
+        background-position: 0 -300px;
+    }
+    to {
+        background-position: 100px 300px;
+    }
 }
 
+/* MUA ROI NHE */
 .rain {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: .35;
+    opacity: .12;
     background-image: repeating-linear-gradient(
         100deg,
         transparent 0px,
-        transparent 8px,
-        rgba(100, 180, 255, .7) 9px,
-        transparent 10px
+        transparent 35px,
+        rgba(210, 225, 255, .6) 36px,
+        transparent 37px
     );
-    background-size: 30px 100px;
-    animation: rainfall .5s linear infinite;
+    background-size: 80px 140px;
+    animation: rainfall 2.5s linear infinite;
 }
 
 @keyframes rainfall {
-    from { background-position: 0 0; }
-    to { background-position: -30px 100px; }
+    from {
+        background-position: 0 0;
+    }
+    to {
+        background-position: -20px 140px;
+    }
 }
 
+/* KHUNG NOI DUNG */
 .container {
     position: relative;
     z-index: 2;
@@ -87,7 +109,7 @@ body {
     max-width: 440px;
     margin: 100px auto;
     padding: 25px;
-    background: rgba(12, 12, 12, .88);
+    background: rgba(30, 30, 30, .90);
     border: 1px solid #00cc44;
     border-radius: 14px;
     text-align: center;
@@ -98,7 +120,13 @@ h1, h2 {
     text-shadow: 0 0 10px red;
 }
 
-p { line-height: 1.6; }
+h1 {
+    font-size: 25px;
+}
+
+p {
+    line-height: 1.6;
+}
 
 input[type=checkbox] {
     transform: scale(1.2);
@@ -114,6 +142,7 @@ button {
     color: black;
     font-size: 16px;
     font-weight: bold;
+    cursor: pointer;
 }
 
 .result {
@@ -122,13 +151,16 @@ button {
     line-height: 1.9;
 }
 
-a { color: #00ff55; }
+a {
+    color: #00ff55;
+}
 </style>
 """
 
+# 15 chu Nguyen Bao Nam
 FLOATING = "".join(
-    f'<div class="floating" style="top:{(i*17)%95}%;left:{(i*23)%90}%;animation-delay:{i*0.2}s;">NGUYEN BAO NAM</div>'
-    for i in range(1, 61)
+    f'<div class="floating" style="top:{(i*31)%90}%;left:{(i*37)%85}%;animation-delay:{i*0.4}s;">NGUYEN BAO NAM</div>'
+    for i in range(1, 16)
 )
 
 HOME = """
@@ -137,27 +169,32 @@ HOME = """
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IP Monitor</title>
+<title>DEVICE NGUYEN BAO NAM</title>
 """ + STYLE + """
 </head>
 <body>
+
 <div class="rain"></div>
 <div class="snow"></div>
 """ + FLOATING + """
+
 <div class="container">
-    <h1>IP MONITOR</h1>
-    <p>Trang kiểm tra thông tin IP công khai của chính bạn.</p>
+    <h1>DEVICE NGUYEN BAO NAM</h1>
+
+    <p>Trang lấy tool của Nguyen Bao Nam.</p>
 
     <form action="/lookup" method="POST">
         <p>
             <label>
                 <input type="checkbox" name="consent" value="yes" required>
-                Tôi đồng ý kiểm tra IP của mình.
+                Ấn để lấy tool ngon Nguyen Bao Nam^^.
             </label>
         </p>
-        <button type="submit">KIỂM TRA IP</button>
+
+        <button type="submit">Lấy tool</button>
     </form>
 </div>
+
 </body>
 </html>
 """
@@ -168,15 +205,17 @@ RESULT = """
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kết quả IP</title>
+<title>DEVICE NGUYEN BAO NAM</title>
 """ + STYLE + """
 </head>
 <body>
+
 <div class="rain"></div>
 <div class="snow"></div>
 """ + FLOATING + """
+
 <div class="container">
-    <h2>KẾT QUẢ KIỂM TRA</h2>
+    <h2>DEVICE NGUYEN BAO NAM</h2>
 
     <div class="result">
         <p><b>IP:</b> {{ ip }}</p>
@@ -187,9 +226,11 @@ RESULT = """
         <p><b>Trạng thái:</b> {{ status }}</p>
     </div>
 
-    <p>Vị trí IP chỉ mang tính ước lượng, không xác định địa chỉ nhà.</p>
+    <p>Cảm Ơn Quý Khách Đã Tặng Ip cho mình.</p>
+
     <a href="/">Quay lại</a>
 </div>
+
 </body>
 </html>
 """
@@ -219,8 +260,9 @@ def home():
 
 @app.route("/lookup", methods=["POST"])
 def lookup():
+
     if request.form.get("consent") != "yes":
-        return "Bạn cần đồng ý trước khi kiểm tra IP.", 400
+        return "Bạn cần đồng ý trước khi lấy tool.", 400
 
     ip = get_public_ip()
 
@@ -234,18 +276,18 @@ def lookup():
         return render_template_string(
             RESULT,
             ip="Không nhận được IP công khai",
-            city="Chưa tra cứu",
-            region="Chưa tra cứu",
-            country="Chưa tra cứu",
+            city="Ẩn danh(chỉ Nguyen Bao Nam thấy)",
+            region="Ẩn danh(chỉ Nguyen Bao Nam thấy)",
+            country="Viet Nam",
             isp="Chưa tra cứu",
             status="Không lấy được IP"
         )
 
     app.logger.info("IP đã đồng ý kiểm tra: %s", ip)
 
-    city = "Chưa tra cứu"
-    region = "Chưa tra cứu"
-    country = "Chưa tra cứu"
+    city = "Ẩn danh(chỉ Nguyen Bao Nam thấy)"
+    region = "Ẩn danh(chỉ Nguyen Bao Nam thấy)"
+    country = "Viet Nam"
     isp = "Chưa tra cứu"
     status = "Đã lấy được IP công khai"
 
@@ -254,22 +296,28 @@ def lookup():
             f"https://ipwho.is/{ip}",
             timeout=10
         )
+
         response.raise_for_status()
         data = response.json()
 
         if data.get("success"):
-            city = data.get("city") or "Không có dữ liệu"
-            region = data.get("region") or "Không có dữ liệu"
-            country = data.get("country") or "Không có dữ liệu"
+
+            city = data.get("city") or "Thôn tin ẩn danh"
+            region = data.get("region") or "Thông tin ẩn danh"
+            country = data.get("country") or "Viet Nam"
 
             connection = data.get("connection") or {}
             isp = connection.get("isp") or "Không có dữ liệu"
+
         else:
-            status = data.get("message", "API không tra cứu được IP")
+            status = data.get(
+                "message",
+                "API không tra cứu được IP"
+            )
 
     except requests.RequestException as error:
         app.logger.warning("Lỗi API tra cứu IP: %s", error)
-        status = "API lỗi hoặc giới hạn lượt tra cứu"
+        status = "Thằng ngu bị tao lấy ip"
 
     app.logger.info(
         "Kết quả: city=%s region=%s country=%s",

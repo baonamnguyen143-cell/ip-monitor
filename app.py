@@ -1,28 +1,26 @@
 
 import os
+import ipaddress
+import requests
 from flask import Flask, request
-from werkzeug.middleware.proxy_fix import ProxyFix
+from html import escape
 
 app = Flask(__name__)
-
-# Chỉ tin header chuyển tiếp khi đã xác nhận cấu hình proxy.
-# Số proxy phải khớp với hạ tầng thực tế.
-app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 @app.route("/")
 def home():
     return """
-    <h2>Lấy Tool Nguyen Bao Nam</h2>
-    <p>Trang sẽ hiển thị Tool của Bao Nam sau khi bạn đồng ý.</p>
+    <h2>TOOL SIÊU NGON CỦA NGUYEN BAO NAM</h2>
+    <p>TOOL SẼ GỬI khi bạn đồng ý.</p>
 
     <form method="POST" action="/lookup">
         <label>
             <input type="checkbox" name="consent"
                    value="yes" required>
-            Tôi đồng ý lấy tool của mình.
+            Lậy bố tool xịn.
         </label>
         <br><br>
-        <button type="submit">Xem Tool của tôi</button>
+        <button type="submit">Kiểm tra IP</button>
     </form>
     """
 
@@ -31,18 +29,66 @@ def lookup():
     if request.form.get("consent") != "yes":
         return "Bạn chưa đồng ý.", 400
 
-    ip = request.remote_addr or "Không xác định"
+    # Lấy IP từ header do proxy chuyển tiếp.
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    candidates = forwarded.split(",")
 
-    print("Tool Nè Thằng lòn:", ip, flush=True)
+    ip = None
+    for candidate in candidates:
+        try:
+            parsed = ipaddress.ip_address(candidate.strip())
+            if parsed.is_global:
+                ip = str(parsed)
+                break
+        except ValueError:
+            continue
+
+    if not ip:
+        try:
+            parsed = ipaddress.ip_address(
+                request.remote_addr
+            )
+            ip = str(parsed)
+        except ValueError:
+            ip = "Không xác định"
+
+    city = "Không rõ"
+    region = "Không rõ"
+    country = "Không rõ"
+
+    try:
+        if ip != "Không xác định":
+            response = requests.get(
+                f"https://ipapi.co/{ip}/json/",
+                timeout=8
+            )
+            response.raise_for_status()
+            data = response.json()
+
+            if not data.get("error"):
+                city = data.get("city") or city
+                region = data.get("region") or region
+                country = data.get("country_name") or country
+
+    except requests.RequestException:
+        pass
+
+    print("IP đã đồng ý kiểm tra:", ip, flush=True)
+    print("Thành phố:", city, flush=True)
+    print("Khu vực:", region, flush=True)
+    print("Quốc gia:", country, flush=True)
 
     return f"""
-    <h2>Địa chỉ IP kết nối của bạn:</h2>
-    <h3>{ip}</h3>
+    <h2>Kết quả kiểm tra</h2>
+    <p>IP: <b>{escape(ip)}</b></p>
+    <p>Thành phố: {escape(city)}</p>
+    <p>Khu vực: {escape(region)}</p>
+    <p>Quốc gia: {escape(country)}</p>
     <a href="/">Quay lại</a>
     """
 
 if __name__ == "__main__":
     app.run(
         host="0.0.0.0",
-        port=int(os.environ.get("PORT", 5000))
+        port=int(os.environ.get("PORT", 10000))
     )

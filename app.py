@@ -11,7 +11,7 @@ app = Flask(__name__)
 def home():
     return """
     <h2>Kiểm tra IP và vị trí</h2>
-    <p>Chỉ kiểm tra sau khi bạn đồng ý.</p>
+    <p>Người truy cập tự nguyện đồng ý trước khi kiểm tra.</p>
     <form method="POST" action="/lookup">
         <label>
             <input type="checkbox" name="consent"
@@ -19,63 +19,81 @@ def home():
             Tôi đồng ý kiểm tra IP của mình.
         </label>
         <br><br>
-        <button type="submit">Kiểm tra</button>
+        <button type="submit">Kiểm tra IP</button>
     </form>
     """
 
 @app.route("/lookup", methods=["POST"])
 def lookup():
     if request.form.get("consent") != "yes":
-        return "Chưa đồng ý.", 400
+        return "Bạn chưa đồng ý.", 400
 
     forwarded = request.headers.get("X-Forwarded-For", "")
-    ip = forwarded.split(",")[0].strip() if forwarded else ""
+    ip = ""
 
-    try:
-        parsed = ipaddress.ip_address(ip)
-        if not parsed.is_global:
-            ip = ""
-    except ValueError:
-        ip = ""
+    for item in forwarded.split(","):
+        try:
+            candidate = ipaddress.ip_address(item.strip())
+            if candidate.is_global:
+                ip = str(candidate)
+                break
+        except ValueError:
+            continue
 
     if not ip:
-        ip = request.remote_addr or "Không xác định"
+        try:
+            candidate = ipaddress.ip_address(request.remote_addr)
+            if candidate.is_global:
+                ip = str(candidate)
+        except (ValueError, TypeError):
+            pass
 
-    city = region = country = isp = "Không rõ"
-    latitude = longitude = "Không rõ"
+    city = "Không có dữ liệu"
+    region = "Không có dữ liệu"
+    country = "Không có dữ liệu"
+    isp = "Không có dữ liệu"
+    error = ""
 
-    try:
-        response = requests.get(
-            f"https://ipwho.is/{ip}",
-            timeout=10
-        )
-        data = response.json()
+    if ip:
+        try:
+            response = requests.get(
+                f"https://ipwho.is/{ip}",
+                timeout=15
+            )
 
-        if data.get("success"):
-            city = data.get("city") or city
-            region = data.get("region") or region
-            country = data.get("country") or country
-            latitude = data.get("latitude") or latitude
-            longitude = data.get("longitude") or longitude
-            isp = data.get("connection", {}).get("isp") or isp
+            print("API STATUS:", response.status_code, flush=True)
+            print("API RESPONSE:", response.text, flush=True)
 
-    except Exception as e:
-        print("Lỗi tra cứu:", str(e), flush=True)
+            data = response.json()
 
-    print("IP:", ip, flush=True)
+            if data.get("success") is True:
+                city = data.get("city") or city
+                region = data.get("region") or region
+                country = data.get("country") or country
+                isp = data.get("connection", {}).get("isp") or isp
+            else:
+                error = str(data.get("message", "API không trả dữ liệu"))
+                print("API ERROR:", error, flush=True)
+
+        except Exception as e:
+            error = repr(e)
+            print("LOOKUP ERROR:", error, flush=True)
+    else:
+        error = "Không xác định được IP công khai."
+
+    print("IP đã đồng ý kiểm tra:", ip or "Không rõ", flush=True)
     print("Thành phố:", city, flush=True)
     print("Khu vực:", region, flush=True)
     print("Quốc gia:", country, flush=True)
 
     return f"""
     <h2>Kết quả kiểm tra</h2>
-    <p>IP: {escape(ip)}</p>
+    <p>IP: {escape(ip or 'Không rõ')}</p>
     <p>Thành phố: {escape(city)}</p>
     <p>Khu vực: {escape(region)}</p>
     <p>Quốc gia: {escape(country)}</p>
     <p>Nhà mạng: {escape(isp)}</p>
-    <p>Vĩ độ: {latitude}</p>
-    <p>Kinh độ: {longitude}</p>
+    <p>Lỗi tra cứu: {escape(error or 'Không có')}</p>
     <a href="/">Quay lại</a>
     """
 

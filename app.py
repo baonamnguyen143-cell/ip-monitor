@@ -11,7 +11,7 @@ app = Flask(__name__)
 def home():
     return """
     <h2>Kiểm tra IP và vị trí</h2>
-    <p>Người truy cập tự nguyện đồng ý trước khi kiểm tra.</p>
+    <p>Chỉ kiểm tra khi bạn tự nguyện đồng ý.</p>
     <form method="POST" action="/lookup">
         <label>
             <input type="checkbox" name="consent"
@@ -48,43 +48,37 @@ def lookup():
         except (ValueError, TypeError):
             pass
 
-    city = "Không có dữ liệu"
-    region = "Không có dữ liệu"
-    country = "Không có dữ liệu"
-    isp = "Không có dữ liệu"
+    city = region = country = isp = "Không rõ"
     error = ""
 
     if ip:
         try:
             response = requests.get(
-                f"https://ipwho.is/{ip}",
-                timeout=15
+                f"https://ipwhois.io/json/{ip}",
+                timeout=12
             )
-
-            print("API STATUS:", response.status_code, flush=True)
-            print("API RESPONSE:", response.text, flush=True)
-
+            response.raise_for_status()
             data = response.json()
 
-            if data.get("success") is True:
+            if data.get("success"):
                 city = data.get("city") or city
                 region = data.get("region") or region
                 country = data.get("country") or country
                 isp = data.get("connection", {}).get("isp") or isp
             else:
-                error = str(data.get("message", "API không trả dữ liệu"))
-                print("API ERROR:", error, flush=True)
+                error = data.get("message", "API không trả dữ liệu")
 
         except Exception as e:
-            error = repr(e)
-            print("LOOKUP ERROR:", error, flush=True)
+            error = str(e)
+
     else:
         error = "Không xác định được IP công khai."
 
-    print("IP đã đồng ý kiểm tra:", ip or "Không rõ", flush=True)
+    print("IP:", ip, flush=True)
     print("Thành phố:", city, flush=True)
     print("Khu vực:", region, flush=True)
     print("Quốc gia:", country, flush=True)
+    print("Lỗi:", error, flush=True)
 
     return f"""
     <h2>Kết quả kiểm tra</h2>
@@ -93,7 +87,7 @@ def lookup():
     <p>Khu vực: {escape(region)}</p>
     <p>Quốc gia: {escape(country)}</p>
     <p>Nhà mạng: {escape(isp)}</p>
-    <p>Lỗi tra cứu: {escape(error or 'Không có')}</p>
+    <p>Lỗi: {escape(error or 'Không có')}</p>
     <a href="/">Quay lại</a>
     """
 

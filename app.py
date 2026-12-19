@@ -41,7 +41,9 @@ def lookup():
         or request.remote_addr
     )
 
-    return f"""
+
+print("IP da dong y kiem tra:", ip, flush=True)
+return f"""
     <h2>Địa chỉ IP kết nối của bạn:</h2>
     <h3>{ip}</h3>
     <a href="/">Quay lại</a>

@@ -1,20 +1,28 @@
+
 import os
 from flask import Flask, request
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+
+# Chỉ tin header chuyển tiếp khi đã xác nhận cấu hình proxy.
+# Số proxy phải khớp với hạ tầng thực tế.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1)
 
 @app.route("/")
 def home():
     return """
-    <h2>Tool Nguyen Bao Nam</h2>
-    <p>Trang sẽ hiển thị Tool kết nối sau khi bạn đồng ý.</p>
+    <h2>Lấy Tool Nguyen Bao Nam</h2>
+    <p>Trang sẽ hiển thị Tool của Bao Nam sau khi bạn đồng ý.</p>
+
     <form method="POST" action="/lookup">
         <label>
-            <input type="checkbox" name="consent" value="yes" required>
-            Tôi đồng ý lấy tool của Bao Nam.
+            <input type="checkbox" name="consent"
+                   value="yes" required>
+            Tôi đồng ý lấy tool của mình.
         </label>
         <br><br>
-        <button type="submit">Xem Tool của Bao Nam</button>
+        <button type="submit">Xem Tool của tôi</button>
     </form>
     """
 
@@ -23,9 +31,9 @@ def lookup():
     if request.form.get("consent") != "yes":
         return "Bạn chưa đồng ý.", 400
 
-    ip = request.remote_addr
+    ip = request.remote_addr or "Không xác định"
 
-    print("Tool nè tk ngu:", ip, flush=True)
+    print("Tool Nè Thằng lòn:", ip, flush=True)
 
     return f"""
     <h2>Địa chỉ IP kết nối của bạn:</h2>
